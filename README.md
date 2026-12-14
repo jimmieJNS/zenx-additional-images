@@ -5,7 +5,7 @@ Admin additional product image manager: drag-and-drop upload, reorder, make-main
 - **Version:** v1.0.0
 - **Requires:** Zen Cart 2.2.0–2.2.2
 - **Author:** zenX
-- **Repository:** `JimmyJNS/zenx-additional-images` (to be created — see the setup checklist in the main zenx repo)
+- **Repository:** `jimmieJNS/zenx-additional-images` (to be created — see the setup checklist in the main zenx repo)
 
 ## Install
 
