@@ -52,3 +52,59 @@ Deleting an image in the manager removes it from the gallery. Keep your original
 
 ---
 *zenX plugin for Zen Cart. Install on a test copy of your store first, and keep a backup.*
+
+---
+
+## Install
+
+1. Back up your store files and database, and test on a copy of your store
+   first if you can.
+2. Unzip the download and copy the plugin folder so the store contains
+   `zc_plugins/JnsAdditionalImages/v1.0.0/manifest.php` (that is, upload the `JnsAdditionalImages`
+   folder into `zc_plugins/`, keeping the `v1.0.0` version folder inside it).
+   Do not rename the `JnsAdditionalImages` folder and do not copy the files loose into
+   the store root. No core files are edited.
+3. In Zen Cart admin go to **Modules > Plugin Manager**, find the plugin,
+   and click **Install**.
+4. If your admin profile does not see **Catalog > Additional Images**,
+   grant it under **Admin > Admins > Admin Profiles**.
+
+## Upgrade
+
+Back up first. Replace `zc_plugins/JnsAdditionalImages/v1.0.0/` with the
+new package contents (or add the newer version folder) and run the Plugin
+Manager upgrade/install as prompted. The installer creates the
+`products_additional_images` table only if it is missing and never drops
+it; existing gallery rows and image files are kept.
+
+## Uninstall
+
+In **Modules > Plugin Manager**, uninstall **zenX Additional Images**.
+That removes only the **Catalog > Additional Images** admin page
+registration.
+
+## Data retained / purge (complete removal)
+
+Retained on uninstall, on purpose: the `products_additional_images`
+table (with your `DB_PREFIX`, if any) and all its gallery rows, every
+uploaded image file under your store's `images/` directory, and each
+product's main image (`products.products_image`) exactly as last set.
+Reinstalling reconnects to the same gallery. Note: this plugin is the
+admin manager; whether gallery images show on the storefront depends on
+your template/core additional-image handling.
+
+To purge completely after uninstalling: delete the
+`zc_plugins/JnsAdditionalImages/` folder and the gallery image files you
+uploaded (under `images/`), and — **only if nothing else on your store
+uses database additional images** — run the SQL below, replacing
+`PREFIX_` with your Zen Cart `DB_PREFIX` (often blank). This permanently
+deletes the gallery rows (not the products or their main images).
+
+```sql
+DROP TABLE IF EXISTS PREFIX_products_additional_images;
+```
+
+## External services
+
+**None.** The plugin makes no external service calls; uploads, reordering
+and deletion all happen on your own server.

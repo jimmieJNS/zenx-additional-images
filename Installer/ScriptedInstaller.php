@@ -6,6 +6,10 @@ class ScriptedInstaller extends ScriptedInstallBase
     protected function executeInstall()
     {
         global $db;
+        if (!defined('TABLE_PRODUCTS_ADDITIONAL_IMAGES')) {
+            define('TABLE_PRODUCTS_ADDITIONAL_IMAGES',
+                (defined('DB_PREFIX') ? DB_PREFIX : '') . 'products_additional_images');
+        }
         // Core table (Zen Cart 2.2+); create only if missing, never drop.
         $db->Execute("CREATE TABLE IF NOT EXISTS " . TABLE_PRODUCTS_ADDITIONAL_IMAGES . " (
             id int(11) NOT NULL AUTO_INCREMENT,
@@ -25,6 +29,13 @@ class ScriptedInstaller extends ScriptedInstallBase
         $db->Execute("INSERT IGNORE INTO " . TABLE_ADMIN_PAGES_TO_PROFILES
             . " (profile_id, page_key) VALUES (1, 'catalogJnsAdditionalImages')");
         parent::executeInstall();
+    }
+
+    protected function executeUpgrade($oldVersion)
+    {
+        // Idempotent: re-register pages / re-check schema, keep all data.
+        $this->executeInstall();
+        parent::executeUpgrade($oldVersion);
     }
 
     protected function executeUninstall()
