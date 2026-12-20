@@ -1,9 +1,12 @@
 # zenX Additional Images
 
-Catalog > Additional Images admin gallery manager for Zen Cart 2.2.x.
+Catalog > zenX Additional Images admin gallery manager for Zen Cart 2.2.x.
 No Image Handler required.
 
-- Search a product by name, model, or ID.
+- Search a product by name, model, or ID — or click the image-icon
+  button on a product row in Catalog > Categories/Products to open
+  that product here directly. "Back to product" returns to the
+  product edit page; "Back to category listing" returns to its category.
 - Drag-and-drop (or browse) to upload JPG/PNG/GIF/WebP gallery images.
   Files land beside the product's main image (or in `images/Product_Pictures/`
   when there is no main image) with a unique `_addl_` name, mode 644.
@@ -21,65 +24,14 @@ No Image Handler required.
   shown in the gallery; "Import" registers them in the database (files are
   not moved) so they can be reordered/deleted here.
 
-Storefront note: this plugin is the admin manager. Whether database
-additional images show on product pages depends on your template/core
-additional-image handling.
+Storefront note: gallery rows use the core database additional-images
+table. On a stock store, make sure your template/core additional-image
+settings display database additional images; filename-matched images
+that have not been imported may not show in the gallery until imported.
 
 Uninstall removes only the admin menu entry; image files and database
 rows are kept.
 
----
+## Upgrading from v1.0.0 or earlier (plugin renamed in v1.0.1)
 
-## Install
-
-1. Back up your store files and database, and test on a copy of your store
-   first if you can.
-2. Unzip the download and copy the plugin folder so the store contains
-   `zc_plugins/JnsAdditionalImages/v1.0.0/manifest.php` (that is, upload the `JnsAdditionalImages`
-   folder into `zc_plugins/`, keeping the `v1.0.0` version folder inside it).
-   Do not rename the `JnsAdditionalImages` folder and do not copy the files loose into
-   the store root. No core files are edited.
-3. In Zen Cart admin go to **Modules > Plugin Manager**, find the plugin,
-   and click **Install**.
-4. If your admin profile does not see **Catalog > Additional Images**,
-   grant it under **Admin > Admins > Admin Profiles**.
-
-## Upgrade
-
-Back up first. Replace `zc_plugins/JnsAdditionalImages/v1.0.0/` with the
-new package contents (or add the newer version folder) and run the Plugin
-Manager upgrade/install as prompted. The installer creates the
-`products_additional_images` table only if it is missing and never drops
-it; existing gallery rows and image files are kept.
-
-## Uninstall
-
-In **Modules > Plugin Manager**, uninstall **zenX Additional Images**.
-That removes only the **Catalog > Additional Images** admin page
-registration.
-
-## Data retained / purge (complete removal)
-
-Retained on uninstall, on purpose: the `products_additional_images`
-table (with your `DB_PREFIX`, if any) and all its gallery rows, every
-uploaded image file under your store's `images/` directory, and each
-product's main image (`products.products_image`) exactly as last set.
-Reinstalling reconnects to the same gallery. Note: this plugin is the
-admin manager; whether gallery images show on the storefront depends on
-your template/core additional-image handling.
-
-To purge completely after uninstalling: delete the
-`zc_plugins/JnsAdditionalImages/` folder and the gallery image files you
-uploaded (under `images/`), and — **only if nothing else on your store
-uses database additional images** — run the SQL below, replacing
-`PREFIX_` with your Zen Cart `DB_PREFIX` (often blank). This permanently
-deletes the gallery rows (not the products or their main images).
-
-```sql
-DROP TABLE IF EXISTS PREFIX_products_additional_images;
-```
-
-## External services
-
-**None.** The plugin makes no external service calls; uploads, reordering
-and deletion all happen on your own server.
+Copy the `ZenxAdditionalImages` folder into `zc_plugins/`, then install **zenX Additional Images** v1.0.1 from Admin > Plugins > Plugin Manager. Do not uninstall the old plugin first. The installer migrates the old registration, admin page and profile grants; configuration keys, settings and data are unchanged. Once v1.0.1 shows installed and enabled, delete the old plugin folder from `zc_plugins/`.

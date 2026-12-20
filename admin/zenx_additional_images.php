@@ -1,4 +1,14 @@
 <?php
+
+// Legacy function-name aliases (pre-rename) for companion code.
+if (!function_exists('jns_ai_e')) { function jns_ai_e($v) { return zenx_ai_e($v); } }
+if (!function_exists('jns_ai_product')) { function jns_ai_product(int $pid) { return zenx_ai_product($pid); } }
+if (!function_exists('jns_ai_category_path')) { function jns_ai_category_path(int $catId) { return zenx_ai_category_path($catId); } }
+if (!function_exists('jns_ai_db_images')) { function jns_ai_db_images(int $pid) { return zenx_ai_db_images($pid); } }
+if (!function_exists('jns_ai_filename_images')) { function jns_ai_filename_images(string $main) { return zenx_ai_filename_images($main); } }
+if (!function_exists('jns_ai_next_sort')) { function jns_ai_next_sort(int $pid) { return zenx_ai_next_sort($pid); } }
+if (!function_exists('jns_ai_redirect')) { function jns_ai_redirect(int $pid) { return zenx_ai_redirect($pid); } }
+if (!function_exists('jns_ai_file_unshared')) { function jns_ai_file_unshared(string $file, int $pid) { return zenx_ai_file_unshared($file, $pid); } }
 /** Catalog > Additional Images (zenX): drag-and-drop gallery manager.
  *  Stores rows in core products_additional_images; no Image Handler needed.
  *  Legacy filename-matched images (main_01.jpg ...) are shown read-only
@@ -6,14 +16,10 @@
  */
 require 'includes/application_top.php';
 global $db, $messageStack;
-if (!defined('TABLE_PRODUCTS_ADDITIONAL_IMAGES')) {
-    define('TABLE_PRODUCTS_ADDITIONAL_IMAGES',
-        (defined('DB_PREFIX') ? DB_PREFIX : '') . 'products_additional_images');
-}
 
-function jns_ai_e($v): string { return htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-8'); }
+function zenx_ai_e($v): string { return htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-8'); }
 
-function jns_ai_product(int $pid): ?array
+function zenx_ai_product(int $pid): ?array
 {
     global $db;
     if ($pid <= 0) return null;
@@ -29,7 +35,7 @@ function jns_ai_product(int $pid): ?array
 }
 
 /** Full cPath (ancestry) for a category, e.g. "9_2489". */
-function jns_ai_category_path(int $catId): string
+function zenx_ai_category_path(int $catId): string
 {
     global $db;
     $ids = [];
@@ -45,7 +51,7 @@ function jns_ai_category_path(int $catId): string
     return implode('_', $ids);
 }
 
-function jns_ai_db_images(int $pid): array
+function zenx_ai_db_images(int $pid): array
 {
     global $db;
     $out = [];
@@ -56,7 +62,7 @@ function jns_ai_db_images(int $pid): array
 }
 
 /** Legacy _01, _02 ... files matching the main image name. */
-function jns_ai_filename_images(string $main): array
+function zenx_ai_filename_images(string $main): array
 {
     if ($main === '') return [];
     $base = preg_replace('/\.[^.]+$/', '', $main);
@@ -70,7 +76,7 @@ function jns_ai_filename_images(string $main): array
     return $out;
 }
 
-function jns_ai_next_sort(int $pid): int
+function zenx_ai_next_sort(int $pid): int
 {
     global $db;
     $r = $db->Execute("SELECT MAX(sort_order) AS m FROM " . TABLE_PRODUCTS_ADDITIONAL_IMAGES . "
@@ -78,13 +84,13 @@ function jns_ai_next_sort(int $pid): int
     return ($r->EOF || $r->fields['m'] === null) ? 10 : (int)$r->fields['m'] + 10;
 }
 
-function jns_ai_redirect(int $pid): void
+function zenx_ai_redirect(int $pid): void
 {
-    zen_redirect(zen_href_link(FILENAME_JNS_ADDITIONAL_IMAGES, 'pID=' . $pid));
+    zen_redirect(zen_href_link(FILENAME_ZENX_ADDITIONAL_IMAGES, 'pID=' . $pid));
 }
 
 /** True when no other product uses this file as main/additional/legacy image. */
-function jns_ai_file_unshared(string $file, int $pid): bool
+function zenx_ai_file_unshared(string $file, int $pid): bool
 {
     global $db;
     $esc = zen_db_input($file);
@@ -104,19 +110,19 @@ function jns_ai_file_unshared(string $file, int $pid): bool
 }
 
 $pid = (int)($_GET['pID'] ?? $_POST['pID'] ?? 0);
-$product = jns_ai_product($pid);
+$product = zenx_ai_product($pid);
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!isset($_POST['securityToken'])
         || !hash_equals((string)($_SESSION['securityToken'] ?? ''), (string)$_POST['securityToken'])) {
         $messageStack->add_session('Security token mismatch. Please try again.', 'error');
-        jns_ai_redirect($pid);
+        zenx_ai_redirect($pid);
     }
     if (!$product) {
         $messageStack->add_session('Pick a product first.', 'error');
-        zen_redirect(zen_href_link(FILENAME_JNS_ADDITIONAL_IMAGES));
+        zen_redirect(zen_href_link(FILENAME_ZENX_ADDITIONAL_IMAGES));
     }
-    $action = (string)($_POST['jns_ai_action'] ?? '');
+    $action = (string)($_POST['zenx_ai_action'] ?? '');
 
     if ($action === 'upload') {
         $files = $_FILES['images'] ?? null;
@@ -124,7 +130,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $messageStack->add_session('No files were received. Each file must be under '
                 . ini_get('upload_max_filesize') . ' and the whole batch under '
                 . ini_get('post_max_size') . '.', 'error');
-            jns_ai_redirect($pid);
+            zenx_ai_redirect($pid);
         }
         $mimeExt = ['image/jpeg' => 'jpg', 'image/png' => 'png',
                     'image/gif' => 'gif', 'image/webp' => 'webp'];
@@ -136,7 +142,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $base = $main !== '' ? pathinfo($main, PATHINFO_FILENAME)
                              : preg_replace('/[^A-Za-z0-9_-]+/', '-', (string)($product['products_model'] ?: $pid));
         $base = trim(preg_replace('/[^A-Za-z0-9_-]+/', '-', $base), '-') ?: ('product-' . $pid);
-        $sort = jns_ai_next_sort($pid);
+        $sort = zenx_ai_next_sort($pid);
         $added = 0; $errors = [];
         $makeMain = $main === '' && !empty($_POST['first_as_main']);
         foreach ($files['name'] as $i => $origName) {
@@ -177,13 +183,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($added) $messageStack->add_session($added . ' image(s) uploaded.', 'success');
         foreach ($errors as $e) $messageStack->add_session($e, 'error');
         if (!$added && !$errors) $messageStack->add_session('No files selected.', 'warning');
-        jns_ai_redirect($pid);
+        zenx_ai_redirect($pid);
     }
 
     if ($action === 'reorder') {
         $ids = array_values(array_filter(array_map('intval',
             explode(',', (string)($_POST['image_order'] ?? '')))));
-        $owned = array_map(static fn($r) => (int)$r['id'], jns_ai_db_images($pid));
+        $owned = array_map(static fn($r) => (int)$r['id'], zenx_ai_db_images($pid));
         $sort = 10;
         foreach ($ids as $id) {
             if (!in_array($id, $owned, true)) continue;
@@ -193,14 +199,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $sort += 10;
         }
         $messageStack->add_session('Gallery order saved.', 'success');
-        jns_ai_redirect($pid);
+        zenx_ai_redirect($pid);
     }
 
     if ($action === 'import_filename') {
-        $known = array_column(jns_ai_db_images($pid), 'additional_image');
-        $sort = jns_ai_next_sort($pid);
+        $known = array_column(zenx_ai_db_images($pid), 'additional_image');
+        $sort = zenx_ai_next_sort($pid);
         $added = 0;
-        foreach (jns_ai_filename_images((string)$product['products_image']) as $file) {
+        foreach (zenx_ai_filename_images((string)$product['products_image']) as $file) {
             if (in_array($file, $known, true)) continue;
             $db->Execute("INSERT IGNORE INTO " . TABLE_PRODUCTS_ADDITIONAL_IMAGES . "
                 (products_id, additional_image, sort_order) VALUES (" . $pid . ", '"
@@ -210,7 +216,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $messageStack->add_session($added
             ? $added . ' filename image(s) imported — now draggable/deletable here.'
             : 'Nothing new to import.', $added ? 'success' : 'warning');
-        jns_ai_redirect($pid);
+        zenx_ai_redirect($pid);
     }
 
     if ($action === 'delete') {
@@ -219,7 +225,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                            WHERE id = " . $id . " AND products_id = " . $pid . " LIMIT 1");
         if ($r->EOF) {
             $messageStack->add_session('Image not found for this product.', 'error');
-            jns_ai_redirect($pid);
+            zenx_ai_redirect($pid);
         }
         $file = (string)$r->fields['additional_image'];
         $db->Execute("DELETE FROM " . TABLE_PRODUCTS_ADDITIONAL_IMAGES . "
@@ -229,14 +235,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $abs = DIR_FS_CATALOG . DIR_WS_IMAGES . $file;
             $root = realpath(DIR_FS_CATALOG . DIR_WS_IMAGES);
             $real = realpath($abs);
-            if ($real && $root && strpos($real, $root) === 0 && jns_ai_file_unshared($file, $pid)) {
+            if ($real && $root && strpos($real, $root) === 0 && zenx_ai_file_unshared($file, $pid)) {
                 $note .= @unlink($real) ? ' (file deleted)' : ' (file could not be deleted)';
             } else {
                 $note .= ' (file kept — used elsewhere or not found)';
             }
         }
         $messageStack->add_session($note, 'success');
-        jns_ai_redirect($pid);
+        zenx_ai_redirect($pid);
     }
 
     if ($action === 'make_main') {
@@ -245,7 +251,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                            WHERE id = " . $id . " AND products_id = " . $pid . " LIMIT 1");
         if ($r->EOF) {
             $messageStack->add_session('Image not found for this product.', 'error');
-            jns_ai_redirect($pid);
+            zenx_ai_redirect($pid);
         }
         $newMain = (string)$r->fields['additional_image'];
         $oldMain = (string)$product['products_image'];
@@ -264,7 +270,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             WHERE products_id = " . $pid);
         $messageStack->add_session('Main image is now ' . $newMain
             . ($oldMain !== '' ? '; previous main moved into the gallery.' : '.'), 'success');
-        jns_ai_redirect($pid);
+        zenx_ai_redirect($pid);
     }
 }
 
@@ -285,10 +291,10 @@ if ($q !== '' && !$product) {
                        ORDER BY pd.products_name LIMIT 50");
     while (!$r->EOF) { $results[] = $r->fields; $r->MoveNext(); }
 }
-$dbImages = $product ? jns_ai_db_images($pid) : [];
+$dbImages = $product ? zenx_ai_db_images($pid) : [];
 $knownFiles = array_column($dbImages, 'additional_image');
 $legacyImages = $product
-    ? array_values(array_diff(jns_ai_filename_images((string)$product['products_image']), $knownFiles))
+    ? array_values(array_diff(zenx_ai_filename_images((string)$product['products_image']), $knownFiles))
     : [];
 
 ?>
@@ -322,30 +328,30 @@ body.zenx-admin-skin.zenx-dark .zenx-ai .ai-result{background:#232b36;border-col
 .zenx-ai .ai-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.zenx-ai .ai-head .sp{flex:1}
 .zenx-ai .ai-work{display:grid;grid-template-columns:330px minmax(0,1fr);gap:12px;align-items:start;margin-top:10px}
 .zenx-ai .ai-upload{position:sticky;top:58px}
-.jns-ai-drop{border:3px dashed #8aa4bd;border-radius:10px;padding:18px 12px;text-align:center;background:#f4f8fc;cursor:pointer}
-body.zenx-admin-skin.zenx-dark .jns-ai-drop{background:#232b36;border-color:#4a5a6d}
-.jns-ai-drop.dragover{border-color:#337ab7;background:#e3f0fb}
+.zenx-ai-drop{border:3px dashed #8aa4bd;border-radius:10px;padding:18px 12px;text-align:center;background:#f4f8fc;cursor:pointer}
+body.zenx-admin-skin.zenx-dark .zenx-ai-drop{background:#232b36;border-color:#4a5a6d}
+.zenx-ai-drop.dragover{border-color:#337ab7;background:#e3f0fb}
 .zenx-ai .ai-upload .btn-primary{width:100%;height:40px;margin-top:10px;font-weight:700}
-.jns-ai-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:10px;max-height:calc(100vh - 245px);overflow:auto;padding-right:4px}
-.jns-ai-card{border:1px solid #dbe4ef;border-radius:8px;padding:7px;background:#fff;min-width:0}
-body.zenx-admin-skin.zenx-dark .jns-ai-card{background:#232b36;border-color:#333c48}
-.jns-ai-card img{max-width:100%;height:96px;object-fit:contain;display:block;margin:0 auto}
-.jns-ai-card .noimg{height:96px;display:flex;align-items:center;justify-content:center;opacity:.65;text-align:center}
-.jns-ai-card.dragging{opacity:.4}.jns-ai-card.dragover{outline:3px solid #337ab7}
-.jns-ai-handle{cursor:move;font-weight:bold;color:#337ab7;font-size:12px}
-.jns-ai-preview img{width:54px;height:54px;object-fit:contain;margin:3px;border:1px solid #ccd6e2;border-radius:4px}
+.zenx-ai-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:10px;max-height:calc(100vh - 245px);overflow:auto;padding-right:4px}
+.zenx-ai-card{border:1px solid #dbe4ef;border-radius:8px;padding:7px;background:#fff;min-width:0}
+body.zenx-admin-skin.zenx-dark .zenx-ai-card{background:#232b36;border-color:#333c48}
+.zenx-ai-card img{max-width:100%;height:96px;object-fit:contain;display:block;margin:0 auto}
+.zenx-ai-card .noimg{height:96px;display:flex;align-items:center;justify-content:center;opacity:.65;text-align:center}
+.zenx-ai-card.dragging{opacity:.4}.zenx-ai-card.dragover{outline:3px solid #337ab7}
+.zenx-ai-handle{cursor:move;font-weight:bold;color:#337ab7;font-size:12px}
+.zenx-ai-preview img{width:54px;height:54px;object-fit:contain;margin:3px;border:1px solid #ccd6e2;border-radius:4px}
 .zenx-ai .ai-actions{display:flex;gap:5px;flex-wrap:wrap;align-items:center;margin-top:5px}
 .zenx-ai .ai-actions form{display:contents}.zenx-ai .ai-actions label{font-size:10px;font-weight:400;margin:0}
-@media(max-width:900px){.zenx-ai .ai-work{grid-template-columns:1fr}.zenx-ai .ai-upload{position:static}.jns-ai-grid{max-height:none}.zenx-ai .ai-search{margin-left:0}}
+@media(max-width:900px){.zenx-ai .ai-work{grid-template-columns:1fr}.zenx-ai .ai-upload{position:static}.zenx-ai-grid{max-height:none}.zenx-ai .ai-search{margin-left:0}}
 </style>
 <div class="container-fluid zenx-ai">
   <div class="ai-top">
-    <div><h1>Additional Images</h1>
+    <div><h1>zenX Additional Images</h1>
     <p class="ai-sub">Search a product, drop pictures in, drag gallery cards to reorder.</p></div>
-    <form method="get" action="<?php echo zen_href_link(FILENAME_JNS_ADDITIONAL_IMAGES); ?>" class="ai-search">
-      <input type="hidden" name="cmd" value="<?php echo jns_ai_e(FILENAME_JNS_ADDITIONAL_IMAGES); ?>">
+    <form method="get" action="<?php echo zen_href_link(FILENAME_ZENX_ADDITIONAL_IMAGES); ?>" class="ai-search">
+      <input type="hidden" name="cmd" value="<?php echo zenx_ai_e(FILENAME_ZENX_ADDITIONAL_IMAGES); ?>">
       <input type="text" name="q" class="form-control" autofocus
-             value="<?php echo jns_ai_e($q); ?>" placeholder="Find product — name, model, or ID">
+             value="<?php echo zenx_ai_e($q); ?>" placeholder="Find product — name, model, or ID">
       <button type="submit" class="btn btn-primary">Search</button>
     </form>
   </div>
@@ -356,18 +362,18 @@ body.zenx-admin-skin.zenx-dark .jns-ai-card{background:#232b36;border-color:#333
 
   <?php if ($q !== '' && !$product) : ?>
     <h2><?php echo count($results); ?> match(es)</h2>
-    <?php if (!$results) : ?><p>No products match “<?php echo jns_ai_e($q); ?>”.</p><?php endif; ?>
+    <?php if (!$results) : ?><p>No products match “<?php echo zenx_ai_e($q); ?>”.</p><?php endif; ?>
     <div class="ai-results">
     <?php foreach ($results as $row) : ?>
       <div class="ai-result">
         <?php echo $row['products_image'] !== ''
             ? zen_info_image($row['products_image'], $row['products_name'], 62, 54)
             : '<div class="noimg">Picture Coming Soon</div>'; ?>
-        <div class="grow"><strong title="<?php echo jns_ai_e($row['products_name']); ?>"><?php echo jns_ai_e($row['products_name']); ?></strong>
-        <span class="fn"><?php echo jns_ai_e($row['products_model']); ?> · #<?php echo (int)$row['products_id']; ?>
+        <div class="grow"><strong title="<?php echo zenx_ai_e($row['products_name']); ?>"><?php echo zenx_ai_e($row['products_name']); ?></strong>
+        <span class="fn"><?php echo zenx_ai_e($row['products_model']); ?> · #<?php echo (int)$row['products_id']; ?>
           <?php echo (int)$row['products_status'] === 1 ? '' : ' · disabled'; ?></span></div>
         <a class="btn btn-sm btn-primary"
-           href="<?php echo zen_href_link(FILENAME_JNS_ADDITIONAL_IMAGES, 'pID=' . (int)$row['products_id']); ?>">
+           href="<?php echo zen_href_link(FILENAME_ZENX_ADDITIONAL_IMAGES, 'pID=' . (int)$row['products_id']); ?>">
            Manage</a>
       </div>
     <?php endforeach; ?>
@@ -375,41 +381,41 @@ body.zenx-admin-skin.zenx-dark .jns-ai-card{background:#232b36;border-color:#333
   <?php endif; ?>
 
   <?php if ($product) : ?>
-    <div class="ai-head"><h2><?php echo jns_ai_e($product['products_name']); ?>
-      <small><?php echo jns_ai_e($product['products_model']); ?> · #<?php echo $pid; ?></small></h2><span class="sp"></span>
+    <div class="ai-head"><h2><?php echo zenx_ai_e($product['products_name']); ?>
+      <small><?php echo zenx_ai_e($product['products_model']); ?> · #<?php echo $pid; ?></small></h2><span class="sp"></span>
     <?php
-      $jnsAiCpath = jns_ai_category_path((int)($product['master_categories_id'] ?? 0));
-      $jnsAiEditParams = ($jnsAiCpath !== '' ? 'cPath=' . $jnsAiCpath . '&' : '')
+      $zenxAiCpath = zenx_ai_category_path((int)($product['master_categories_id'] ?? 0));
+      $zenxAiEditParams = ($zenxAiCpath !== '' ? 'cPath=' . $zenxAiCpath . '&' : '')
           . 'product_type=' . (int)($product['products_type'] ?? 1)
           . '&pID=' . $pid . '&action=new_product';
-      $jnsAiListParams = ($jnsAiCpath !== '' ? 'cPath=' . $jnsAiCpath . '&' : '') . 'pID=' . $pid;
+      $zenxAiListParams = ($zenxAiCpath !== '' ? 'cPath=' . $zenxAiCpath . '&' : '') . 'pID=' . $pid;
     ?>
     <span>
       <a class="btn btn-sm btn-primary"
-         href="<?php echo zen_href_link(FILENAME_PRODUCT, $jnsAiEditParams); ?>">← Back to product</a>
+         href="<?php echo zen_href_link(FILENAME_PRODUCT, $zenxAiEditParams); ?>">← Back to product</a>
       <a class="btn btn-sm btn-default"
-         href="<?php echo zen_href_link(FILENAME_CATEGORY_PRODUCT_LISTING, $jnsAiListParams); ?>">Back to category listing</a>
+         href="<?php echo zen_href_link(FILENAME_CATEGORY_PRODUCT_LISTING, $zenxAiListParams); ?>">Back to category listing</a>
       <a class="btn btn-sm btn-default"
-         href="<?php echo zen_href_link(FILENAME_JNS_ADDITIONAL_IMAGES); ?>">Search another product</a>
+         href="<?php echo zen_href_link(FILENAME_ZENX_ADDITIONAL_IMAGES); ?>">Search another product</a>
       <a class="btn btn-sm btn-default" target="_blank" rel="noopener"
-         href="<?php echo jns_ai_e(HTTP_CATALOG_SERVER . DIR_WS_CATALOG
+         href="<?php echo zenx_ai_e(HTTP_CATALOG_SERVER . DIR_WS_CATALOG
              . 'index.php?main_page=product_info&products_id=' . $pid); ?>">View product page</a>
     </span></div>
     <div class="ai-work"><div class="ai-panel ai-upload">
     <h3>Upload pictures</h3>
     <form method="post" enctype="multipart/form-data"
-          action="<?php echo zen_href_link(FILENAME_JNS_ADDITIONAL_IMAGES, 'pID=' . $pid); ?>">
-      <input type="hidden" name="securityToken" value="<?php echo jns_ai_e($token); ?>">
-      <input type="hidden" name="jns_ai_action" value="upload">
+          action="<?php echo zen_href_link(FILENAME_ZENX_ADDITIONAL_IMAGES, 'pID=' . $pid); ?>">
+      <input type="hidden" name="securityToken" value="<?php echo zenx_ai_e($token); ?>">
+      <input type="hidden" name="zenx_ai_action" value="upload">
       <input type="hidden" name="pID" value="<?php echo $pid; ?>">
-      <div class="jns-ai-drop" id="jnsAiDrop">
+      <div class="zenx-ai-drop" id="zenxAiDrop">
         <strong>Drag &amp; drop pictures here</strong><br>
         or click to browse — JPG, PNG, GIF or WebP, up to
-        <?php echo jns_ai_e(ini_get('upload_max_filesize')); ?> each,
-        <?php echo jns_ai_e(ini_get('post_max_size')); ?> per batch.
-        <input type="file" name="images[]" id="jnsAiFiles" multiple
+        <?php echo zenx_ai_e(ini_get('upload_max_filesize')); ?> each,
+        <?php echo zenx_ai_e(ini_get('post_max_size')); ?> per batch.
+        <input type="file" name="images[]" id="zenxAiFiles" multiple
                accept="image/jpeg,image/png,image/gif,image/webp" style="display:none">
-        <div class="jns-ai-preview" id="jnsAiPreview"></div>
+        <div class="zenx-ai-preview" id="zenxAiPreview"></div>
       </div>
       <?php if ((string)$product['products_image'] === '') : ?>
         <label style="display:block;margin-top:8px">
@@ -422,34 +428,34 @@ body.zenx-admin-skin.zenx-dark .jns-ai-card{background:#232b36;border-color:#333
     <div class="ai-panel">
     <h3>Gallery (<?php echo 1 + count($dbImages) + count($legacyImages); ?>)</h3>
     <p class="help-block" style="margin:0 0 8px">Main first. Drag managed cards to reorder — saves on drop.</p>
-    <div class="jns-ai-grid" id="jnsAiGrid">
-      <div class="jns-ai-card">
+    <div class="zenx-ai-grid" id="zenxAiGrid">
+      <div class="zenx-ai-card">
         <?php echo (string)$product['products_image'] !== ''
             ? zen_info_image($product['products_image'], $product['products_name'], 140, 96)
             : '<div class="noimg">Picture Coming Soon</div>'; ?>
         <span class="label label-primary">MAIN</span>
-        <div class="fn" title="<?php echo jns_ai_e($product['products_image'] ?: '(none)'); ?>"><?php echo jns_ai_e($product['products_image'] ?: '(none)'); ?></div>
+        <div class="fn" title="<?php echo zenx_ai_e($product['products_image'] ?: '(none)'); ?>"><?php echo zenx_ai_e($product['products_image'] ?: '(none)'); ?></div>
       </div>
 
       <?php foreach ($dbImages as $img) : ?>
-      <div class="jns-ai-card" draggable="true" data-image-id="<?php echo (int)$img['id']; ?>">
-        <div class="jns-ai-handle" title="Drag to reorder">⠿ drag</div>
+      <div class="zenx-ai-card" draggable="true" data-image-id="<?php echo (int)$img['id']; ?>">
+        <div class="zenx-ai-handle" title="Drag to reorder">⠿ drag</div>
         <?php echo zen_info_image($img['additional_image'], $product['products_name'], 140, 96); ?>
-        <div class="fn" title="<?php echo jns_ai_e($img['additional_image']); ?>"><?php echo jns_ai_e($img['additional_image']); ?></div>
+        <div class="fn" title="<?php echo zenx_ai_e($img['additional_image']); ?>"><?php echo zenx_ai_e($img['additional_image']); ?></div>
         <div class="ai-actions">
         <form method="post" style="display:inline"
-              action="<?php echo zen_href_link(FILENAME_JNS_ADDITIONAL_IMAGES, 'pID=' . $pid); ?>">
-          <input type="hidden" name="securityToken" value="<?php echo jns_ai_e($token); ?>">
-          <input type="hidden" name="jns_ai_action" value="make_main">
+              action="<?php echo zen_href_link(FILENAME_ZENX_ADDITIONAL_IMAGES, 'pID=' . $pid); ?>">
+          <input type="hidden" name="securityToken" value="<?php echo zenx_ai_e($token); ?>">
+          <input type="hidden" name="zenx_ai_action" value="make_main">
           <input type="hidden" name="pID" value="<?php echo $pid; ?>">
           <input type="hidden" name="image_id" value="<?php echo (int)$img['id']; ?>">
           <button type="submit" class="btn btn-xs btn-default">Make main</button>
         </form>
         <form method="post" style="display:inline"
               onsubmit="return confirm('Remove this image from the gallery?');"
-              action="<?php echo zen_href_link(FILENAME_JNS_ADDITIONAL_IMAGES, 'pID=' . $pid); ?>">
-          <input type="hidden" name="securityToken" value="<?php echo jns_ai_e($token); ?>">
-          <input type="hidden" name="jns_ai_action" value="delete">
+              action="<?php echo zen_href_link(FILENAME_ZENX_ADDITIONAL_IMAGES, 'pID=' . $pid); ?>">
+          <input type="hidden" name="securityToken" value="<?php echo zenx_ai_e($token); ?>">
+          <input type="hidden" name="zenx_ai_action" value="delete">
           <input type="hidden" name="pID" value="<?php echo $pid; ?>">
           <input type="hidden" name="image_id" value="<?php echo (int)$img['id']; ?>">
           <label class="fn"><input type="checkbox" name="delete_file" value="1" checked>
@@ -460,19 +466,19 @@ body.zenx-admin-skin.zenx-dark .jns-ai-card{background:#232b36;border-color:#333
       <?php endforeach; ?>
 
       <?php foreach ($legacyImages as $file) : ?>
-      <div class="jns-ai-card">
+      <div class="zenx-ai-card">
         <?php echo zen_info_image($file, $product['products_name'], 140, 96); ?>
         <span class="label label-warning">FILENAME IMAGE</span>
-        <div class="fn" title="<?php echo jns_ai_e($file); ?>"><?php echo jns_ai_e($file); ?></div>
+        <div class="fn" title="<?php echo zenx_ai_e($file); ?>"><?php echo zenx_ai_e($file); ?></div>
         <p class="fn">Shows in the gallery by filename. Import below to reorder or delete it here.</p>
       </div>
       <?php endforeach; ?>
     </div>
 
     <?php if ($legacyImages) : ?>
-    <form method="post" style="margin-top:10px" action="<?php echo zen_href_link(FILENAME_JNS_ADDITIONAL_IMAGES, 'pID=' . $pid); ?>">
-      <input type="hidden" name="securityToken" value="<?php echo jns_ai_e($token); ?>">
-      <input type="hidden" name="jns_ai_action" value="import_filename">
+    <form method="post" style="margin-top:10px" action="<?php echo zen_href_link(FILENAME_ZENX_ADDITIONAL_IMAGES, 'pID=' . $pid); ?>">
+      <input type="hidden" name="securityToken" value="<?php echo zenx_ai_e($token); ?>">
+      <input type="hidden" name="zenx_ai_action" value="import_filename">
       <input type="hidden" name="pID" value="<?php echo $pid; ?>">
       <button type="submit" class="btn btn-info">
         Import <?php echo count($legacyImages); ?> filename image(s) into the manager</button>
@@ -482,20 +488,20 @@ body.zenx-admin-skin.zenx-dark .jns-ai-card{background:#232b36;border-color:#333
     <?php endif; ?>
 
     </div></div>
-    <form method="post" id="jnsAiReorder"
-          action="<?php echo zen_href_link(FILENAME_JNS_ADDITIONAL_IMAGES, 'pID=' . $pid); ?>">
-      <input type="hidden" name="securityToken" value="<?php echo jns_ai_e($token); ?>">
-      <input type="hidden" name="jns_ai_action" value="reorder">
+    <form method="post" id="zenxAiReorder"
+          action="<?php echo zen_href_link(FILENAME_ZENX_ADDITIONAL_IMAGES, 'pID=' . $pid); ?>">
+      <input type="hidden" name="securityToken" value="<?php echo zenx_ai_e($token); ?>">
+      <input type="hidden" name="zenx_ai_action" value="reorder">
       <input type="hidden" name="pID" value="<?php echo $pid; ?>">
-      <input type="hidden" name="image_order" id="jnsAiOrder" value="">
+      <input type="hidden" name="image_order" id="zenxAiOrder" value="">
     </form>
   <?php endif; ?>
 </div>
 <script>
 (function () {
-  var drop = document.getElementById('jnsAiDrop');
-  var input = document.getElementById('jnsAiFiles');
-  var preview = document.getElementById('jnsAiPreview');
+  var drop = document.getElementById('zenxAiDrop');
+  var input = document.getElementById('zenxAiFiles');
+  var preview = document.getElementById('zenxAiPreview');
   if (drop && input) {
     drop.addEventListener('click', function (e) {
       if (e.target !== input) input.click();
@@ -534,7 +540,7 @@ body.zenx-admin-skin.zenx-dark .jns-ai-card{background:#232b36;border-color:#333
     }
   }
 
-  var grid = document.getElementById('jnsAiGrid');
+  var grid = document.getElementById('zenxAiGrid');
   if (!grid) return;
   var dragged = null;
   grid.querySelectorAll('[data-image-id]').forEach(function (card) {
@@ -564,8 +570,8 @@ body.zenx-admin-skin.zenx-dark .jns-ai-card{background:#232b36;border-color:#333
       grid.querySelectorAll('[data-image-id]').forEach(function (c) {
         ids.push(c.getAttribute('data-image-id'));
       });
-      document.getElementById('jnsAiOrder').value = ids.join(',');
-      document.getElementById('jnsAiReorder').submit();
+      document.getElementById('zenxAiOrder').value = ids.join(',');
+      document.getElementById('zenxAiReorder').submit();
     });
   });
 })();
