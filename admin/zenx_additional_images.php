@@ -16,6 +16,9 @@ if (!function_exists('jns_ai_file_unshared')) { function jns_ai_file_unshared(st
  */
 require 'includes/application_top.php';
 global $db, $messageStack;
+if (!defined('TABLE_PRODUCTS_ADDITIONAL_IMAGES')) {
+    define('TABLE_PRODUCTS_ADDITIONAL_IMAGES', DB_PREFIX . 'products_additional_images');
+}
 
 function zenx_ai_e($v): string { return htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-8'); }
 
@@ -133,7 +136,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             zenx_ai_redirect($pid);
         }
         $mimeExt = ['image/jpeg' => 'jpg', 'image/png' => 'png',
-                    'image/gif' => 'gif', 'image/webp' => 'webp'];
+                    'image/gif' => 'gif', 'image/webp' => 'webp', 'image/avif' => 'avif'];
         $main = (string)$product['products_image'];
         $dir = $main !== '' ? trim(str_replace('\\', '/', dirname($main)), '.') : 'Product_Pictures';
         if ($dir === '' || $dir === '.') $dir = '';
@@ -155,7 +158,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $info = @getimagesize($files['tmp_name'][$i]);
             $mime = $info['mime'] ?? '';
             if (!isset($mimeExt[$mime])) {
-                $errors[] = $origName . ': not a JPG, PNG, GIF or WebP image.';
+                $errors[] = $origName . ': not a JPG, PNG, GIF, WebP or AVIF image.';
                 continue;
             }
             $name = $base . '_addl_' . date('YmdHis') . '_' . bin2hex(random_bytes(3))
@@ -332,6 +335,7 @@ body.zenx-admin-skin.zenx-dark .zenx-ai .ai-result{background:#232b36;border-col
 body.zenx-admin-skin.zenx-dark .zenx-ai-drop{background:#232b36;border-color:#4a5a6d}
 .zenx-ai-drop.dragover{border-color:#337ab7;background:#e3f0fb}
 .zenx-ai .ai-upload .btn-primary{width:100%;height:40px;margin-top:10px;font-weight:700}
+.zenx-ai-note{font-weight:600}
 .zenx-ai-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:10px;max-height:calc(100vh - 245px);overflow:auto;padding-right:4px}
 .zenx-ai-card{border:1px solid #dbe4ef;border-radius:8px;padding:7px;background:#fff;min-width:0}
 body.zenx-admin-skin.zenx-dark .zenx-ai-card{background:#232b36;border-color:#333c48}
@@ -403,18 +407,18 @@ body.zenx-admin-skin.zenx-dark .zenx-ai-card{background:#232b36;border-color:#33
     </span></div>
     <div class="ai-work"><div class="ai-panel ai-upload">
     <h3>Upload pictures</h3>
-    <form method="post" enctype="multipart/form-data"
+    <form method="post" enctype="multipart/form-data" id="zenxAiUploadForm"
           action="<?php echo zen_href_link(FILENAME_ZENX_ADDITIONAL_IMAGES, 'pID=' . $pid); ?>">
       <input type="hidden" name="securityToken" value="<?php echo zenx_ai_e($token); ?>">
       <input type="hidden" name="zenx_ai_action" value="upload">
       <input type="hidden" name="pID" value="<?php echo $pid; ?>">
       <div class="zenx-ai-drop" id="zenxAiDrop">
         <strong>Drag &amp; drop pictures here</strong><br>
-        or click to browse — JPG, PNG, GIF or WebP, up to
+        or click to browse — JPG, PNG, GIF, WebP or AVIF, up to
         <?php echo zenx_ai_e(ini_get('upload_max_filesize')); ?> each,
         <?php echo zenx_ai_e(ini_get('post_max_size')); ?> per batch.
         <input type="file" name="images[]" id="zenxAiFiles" multiple
-               accept="image/jpeg,image/png,image/gif,image/webp" style="display:none">
+               accept="image/jpeg,image/png,image/gif,image/webp,image/avif" style="display:none">
         <div class="zenx-ai-preview" id="zenxAiPreview"></div>
       </div>
       <?php if ((string)$product['products_image'] === '') : ?>
@@ -423,7 +427,8 @@ body.zenx-admin-skin.zenx-dark .zenx-ai-card{background:#232b36;border-color:#33
           This product has no main picture — use the first uploaded picture as the main image
         </label>
       <?php endif; ?>
-      <button type="submit" class="btn btn-primary">Upload pictures</button>
+      <button type="submit" class="btn btn-primary" id="zenxAiUploadBtn">Choose pictures</button>
+      <div class="zenx-ai-note" id="zenxAiNote" aria-live="polite" style="margin-top:6px"></div>
     </form></div>
     <div class="ai-panel">
     <h3>Gallery (<?php echo 1 + count($dbImages) + count($legacyImages); ?>)</h3>
@@ -502,6 +507,36 @@ body.zenx-admin-skin.zenx-dark .zenx-ai-card{background:#232b36;border-color:#33
   var drop = document.getElementById('zenxAiDrop');
   var input = document.getElementById('zenxAiFiles');
   var preview = document.getElementById('zenxAiPreview');
+  var uploadBtn = document.getElementById('zenxAiUploadBtn');
+  var uploadForm = document.getElementById('zenxAiUploadForm');
+  var note = document.getElementById('zenxAiNote');
+  function refreshUploadBtn() {
+    if (!uploadBtn || !input) return;
+    var n = input.files ? input.files.length : 0;
+    uploadBtn.textContent = n
+      ? 'Upload pictures (' + n + ')'
+      : 'Choose pictures';
+    if (note) note.textContent = n
+      ? n + ' file(s) ready — click “Upload pictures” to save them.'
+      : 'No pictures chosen yet — click “Choose pictures” or drop files in the box above.';
+  }
+  if (uploadBtn && input) {
+    uploadBtn.addEventListener('click', function (e) {
+      if (!input.files || !input.files.length) {
+        e.preventDefault();
+        input.click();
+      }
+    });
+  }
+  if (uploadForm && input) {
+    uploadForm.addEventListener('submit', function (e) {
+      if (!input.files || !input.files.length) {
+        e.preventDefault();
+        refreshUploadBtn();
+        input.click();
+      }
+    });
+  }
   if (drop && input) {
     drop.addEventListener('click', function (e) {
       if (e.target !== input) input.click();
@@ -523,6 +558,7 @@ body.zenx-admin-skin.zenx-dark .zenx-ai-card{background:#232b36;border-color:#33
       }
     });
     input.addEventListener('change', showPreview);
+    refreshUploadBtn();
     function showPreview() {
       preview.innerHTML = '';
       Array.prototype.forEach.call(input.files, function (f) {
@@ -532,11 +568,7 @@ body.zenx-admin-skin.zenx-dark .zenx-ai-card{background:#232b36;border-color:#33
         img.title = f.name;
         preview.appendChild(img);
       });
-      if (input.files.length) {
-        var note = document.createElement('div');
-        note.textContent = input.files.length + ' file(s) ready — click “Upload pictures”.';
-        preview.appendChild(note);
-      }
+      refreshUploadBtn();
     }
   }
 

@@ -86,6 +86,9 @@ class ScriptedInstaller extends ScriptedInstallBase
     {
         $this->migrateRenamedPlugin();
         global $db;
+        if (!defined('TABLE_PRODUCTS_ADDITIONAL_IMAGES')) {
+            define('TABLE_PRODUCTS_ADDITIONAL_IMAGES', DB_PREFIX . 'products_additional_images');
+        }
         // Core table (Zen Cart 2.2+); create only if missing, never drop.
         $db->Execute("CREATE TABLE IF NOT EXISTS " . TABLE_PRODUCTS_ADDITIONAL_IMAGES . " (
             id int(11) NOT NULL AUTO_INCREMENT,
