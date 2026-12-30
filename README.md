@@ -35,3 +35,8 @@ rows are kept.
 ## Upgrading from v1.0.0 or earlier (plugin renamed in v1.0.2)
 
 Copy the `ZenxAdditionalImages` folder into `zc_plugins/`, then install **zenX Additional Images** v1.0.4 from Admin > Plugins > Plugin Manager. Do not uninstall the old plugin first. The installer migrates the old registration, admin page and profile grants; configuration keys, settings and data are unchanged. Once v1.0.4 shows installed and enabled, delete the old plugin folder from `zc_plugins/`.
+
+
+## v1.0.7 (2026-12-30)
+
+- Direct-access guards: opening a plugin PHP file by its web address now shows "Illegal Access" instead of a server error.

@@ -13,3 +13,8 @@ Copy the `ZenxAdditionalImages` folder into `zc_plugins/`, then install **zenX A
 ## Disable / uninstall
 
 Disable or uninstall from Admin > Plugins > Plugin Manager. Uninstall removes the admin menu entry; customer/product data and image files are kept. Delete the plugin folder from `zc_plugins/` afterwards if you want it gone completely.
+
+
+## v1.0.7 (2026-12-30)
+
+- Direct-access guards: opening a plugin PHP file by its web address now shows "Illegal Access" instead of a server error.

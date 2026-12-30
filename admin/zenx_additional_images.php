@@ -1,4 +1,5 @@
 <?php
+if (!defined('IS_ADMIN_FLAG') && !is_file('includes/application_top.php')) { die('Illegal Access'); }
 
 // Legacy function-name aliases (pre-rename) for companion code.
 if (!function_exists('jns_ai_e')) { function jns_ai_e($v) { return zenx_ai_e($v); } }
